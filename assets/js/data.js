@@ -28,6 +28,7 @@ window.DATA = {
     { id: 'OWD-8K7DN0Y', cat: 'shorts',    date: '2026-02-10', t: ['午夜电台 · 爱弥斯', 'ミッドナイト・ポッドキャスト・エイメス', 'Midnight Podcast | Aemeath'] },
     { id: '9wHChf8DT28', cat: 'shorts',    date: '2026-02-12', t: ['内部频道特别节目「交织的世界」', 'インサイダーチャンネル「Entwined Worlds」', 'Insider Channel: Special Program | Entwined Worlds'] },
     { id: 'NKwSNXFACCc', cat: 'shorts',    date: '2026-02-15', t: ['变身完成！猫猫英雄', '変身完了！ネコヒーロー', 'Transformation Complete! Cat Hero'] },
+    { id: 'EqQeWYN0zrU', bili: 'BV1aRmLBmEKb', cat: 'shorts', date: '2025-12-12', t: ['星炬学院 | 飞行雪绒歌友会', 'スタートーチ学園｜フリート・スノーフラッフ ファンミーティング', 'Startorch Academy | The Fleet Snowfluff Fan Meeting'] },
     { id: 'B_S-cQyFa_4', cat: 'shorts',    date: '2026-04-20', t: ['方块小剧场 · 星光交错 (6)', 'キューブシーン (6)', 'Post-Lament Cubescene — Stars Intertwined (6)'] },
     { id: 'WlpDD1c3V8w', cat: 'shorts',    date: '2025-12-30', t: ['内部频道特别节目「今天不休息」', 'インサイダーチャンネル「No Break Today」', 'Insider Channel: Special Program | No Break Today'] },
     { id: '81Vxxh3zu9Q', bili: 'BV1VDmLBnE8j', cat: 'shorts',    date: '2025-12-14', t: ['星炬学院公开课「赫利俄斯的理论框架与技术路线」', 'スタートーチ学園 公開講義「Helios」', 'Startorch Academy Public Lecture — Helios'] }
@@ -37,7 +38,7 @@ window.DATA = {
   identityVideos: {
     ghost:  ['COrowyEzdug', 'xLQyIL2W2YI', 'WlMslpZblYo', 'OWD-8K7DN0Y'],
     exo:    ['psq5Izh9GHM', 'GAvvF0QD4qw', 'P1Em1uuHzTc', '2_FwLf6y1-g'],
-    singer: ['nvXcM1UAK9M', '5_kJclPEjKM', 'lla6KQIXGKg', 'buzNT-Tmb2M'],
+    singer: ['EqQeWYN0zrU', 'nvXcM1UAK9M', '5_kJclPEjKM', 'lla6KQIXGKg'],
     savior: ['TnXzZxKmGYk', 'XIvgewM4Mj4', 'ZRpHFIPp-0M', 'H8gGJgMvr9w']
   },
 
