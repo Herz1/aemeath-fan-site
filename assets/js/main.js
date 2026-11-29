@@ -719,6 +719,17 @@
     const SCREENS = ['screen1', 'screen2', 'screen3', 'screen4', 'screen5', 'screen6', 'screen7'];
     let anim = 'idle2', frame = 0, acc = 0, last = performance.now(), loop = true, onEnd = null, flip = false;
     let glitch = 0, sayTimer = 0, lastInput = Date.now(), mode = 'idle', hover = false, side = 'r', home = true, screenTimer = 0;
+    /* 访客拖过她以后就停在那里（记住相对位置），不再自己乱走 */
+    let pinned = store.get('ghostPos', null);
+    /* 互动时说的语音（跟随 ◉ 语音语言）；只在访客直接互动时出声 */
+    const sfx = new Audio(); sfx.volume = .85;
+    let voiceOn = store.get('ghostVoice', true), gestured = false;
+    function sayLine(f) {
+      const v = (window.VOICE || []).find(x => x.f === f); if (!v) return;
+      speak(L(v.x), 2600);
+      if (!voiceOn || !gestured || music.isPlaying() || $('#vplayIcon')?.textContent === '❚❚') return;
+      sfx.src = `assets/audio/${vlang}/${f}.ogg`; sfx.play().catch(() => {});
+    }
 
     const base = () => music.isPlaying() ? 'idle4' : 'idle2';
     function play(name, opts = {}) {
@@ -792,15 +803,62 @@
       const next = () => { play(SCREENS[Math.floor(Math.random() * SCREENS.length)], { loop: true, flip: false }); screenTimer = setTimeout(next, 5000 + Math.random() * 4000); };
       setTimeout(next, 600);
     }
-    function exitScreen() {
+    function exitScreen(byGesture) {
       if (mode !== 'screen') return;
       mode = 'idle'; clearTimeout(screenTimer); el.classList.remove('screen');
       glitch = 10; play('idle3', { flip: false });
-      place(spots()[0], true); home = true;
-      setTimeout(() => speak(L(D.ghostLines[0]), 2000), 500);
+      if (pinned) place(fromSaved(pinned), true); else { place(spots()[0], true); home = true; }
+      /* 「你，看见我了？」——被点醒时用原声，鼠标晃醒只冒字幕 */
+      setTimeout(() => byGesture ? sayLine('Greeting') : speak(L(D.ghostLines[0]), 2000), 500);
     }
-    const poke = () => { lastInput = Date.now(); if (mode === 'screen') exitScreen(); };
+    const poke = e => {
+      lastInput = Date.now();
+      const g = e && /pointerdown|keydown|touchstart/.test(e.type);
+      if (g) gestured = true;
+      if (mode === 'screen') exitScreen(g);
+    };
     ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => addEventListener(ev, poke, { passive: true }));
+
+    /* 拖拽：用素材里「被抓起来」的动作；放下后记住位置 */
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const fromSaved = s => ({ s: s.fx > .5 ? 'r' : 'l', x: Math.round(clamp(s.fx * innerWidth - size() / 2, 0, innerWidth - size())), b: Math.round(clamp(s.fb * innerHeight, 0, innerHeight - size())) });
+    let drag = null, justDragged = false;
+    btn.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      const r = el.getBoundingClientRect();
+      drag = { id: e.pointerId, dx: e.clientX - r.left, dy: r.bottom - e.clientY, sx: e.clientX, sy: e.clientY, moved: false };
+      try { btn.setPointerCapture(e.pointerId); } catch {}   /* 快速拖动时指针会先离开她，按下就要捕获 */
+      e.preventDefault();                        /* 不让浏览器启动原生拖放（会触发 pointercancel） */
+    });
+    btn.addEventListener('dragstart', e => e.preventDefault());
+    btn.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        if (mode === 'screen') { mode = 'idle'; clearTimeout(screenTimer); el.classList.remove('screen'); }
+        clearTimeout(walkTo.t); el.classList.remove('moving'); el.classList.add('dragging');
+        play('drag', { loop: true, flip: false }); glitch = 6; sayLine('Injured_01');   /* 「幽灵不会痛啦~」 */
+      }
+      const x = clamp(e.clientX - drag.dx, 0, innerWidth - size()), b = clamp(innerHeight - e.clientY - drag.dy, 0, innerHeight - size());
+      el.style.left = x + 'px'; el.style.bottom = b + 'px'; el.style.right = '';
+    });
+    const endDrag = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const moved = drag.moved; drag = null;
+      if (!moved) return;
+      justDragged = true; setTimeout(() => { justDragged = false; }, 50);
+      el.classList.remove('dragging');
+      const x = parseFloat(el.style.left), b = parseFloat(el.style.bottom);
+      pinned = { fx: (x + size() / 2) / innerWidth, fb: b / innerHeight }; store.set('ghostPos', pinned);
+      pos = { s: pinned.fx > .5 ? 'r' : 'l', x, b }; el.dataset.side = pos.s; home = false;
+      play('idle3', { flip: false }); glitch = 8; lastInput = Date.now();
+      setTimeout(() => sayLine('Idle_II'), 300);                                         /* 「看这里~」 */
+    };
+    btn.addEventListener('pointerup', endDrag);
+    btn.addEventListener('pointercancel', endDrag);
+    /* 双击：回到右下角并取消固定 */
+    btn.addEventListener('dblclick', () => { pinned = null; store.set('ghostPos', null); walkTo(spots()[0]); home = true; });
 
     /* 待机小动作与随机移动 */
     function idle() {
@@ -808,7 +866,7 @@
         if (Date.now() - lastInput > 20000) enterScreen();
         else if (!music.isOpen() && anim !== 'move') {
           const r = Math.random();
-          if (r < .35) { const list = spots(), p = list[Math.floor(Math.random() * list.length)]; walkTo(p); home = p === list[0]; }
+          if (r < .35 && !pinned) { const list = spots(), p = list[Math.floor(Math.random() * list.length)]; walkTo(p); home = p === list[0]; }
           else if (r < .8) play(EXTRAS[Math.floor(Math.random() * EXTRAS.length)]);
           else glitch = 12;
           if (Math.random() < .5) setTimeout(() => speak(L(D.ghostLines[Math.floor(Math.random() * D.ghostLines.length)])), 700);
@@ -818,7 +876,7 @@
     }
 
     btn.addEventListener('click', () => {
-      poke();
+      if (justDragged) return;
       play('drag', { flip: false });             /* 被抓起来的表情 */
       if (music.isOpen()) { music.close(); return; }
       music.open(); if (!music.isPlaying()) music.toggle();
@@ -829,14 +887,16 @@
       if (music.isPlaying() && !reduce) { spawnNote(); if (anim === 'idle2') play('idle4', { loop: true }); }
       else if (anim === 'idle4' && loop) play('idle2', { loop: true });
     }, 700);
-    addEventListener('resize', () => { if (mode === 'idle' && pos) place(spots()[pos.s === 'r' ? 0 : (innerWidth < 700 ? 1 : 2)], false); });
+    addEventListener('resize', () => { if (mode !== 'idle' || !pos) return; place(pinned ? fromSaved(pinned) : spots()[pos.s === 'r' ? 0 : (innerWidth < 700 ? 1 : 2)], false); });
+    const vt = $('#gVoice');
+    vt.checked = voiceOn; vt.addEventListener('change', () => { voiceOn = vt.checked; store.set('ghostVoice', voiceOn); if (!voiceOn) sfx.pause(); });
 
-    place(spots()[0], false);
+    place(pinned ? fromSaved(pinned) : spots()[0], false); home = !pinned;
     play('idle2', { loop: true });
     requestAnimationFrame(draw);
     setTimeout(() => speak(L(D.ghostLines[0]), 2600), 2600);
     setTimeout(idle, 8000);
-    return { home() { if (mode === 'screen') exitScreen(); else if (!home) { walkTo(spots()[0]); home = true; } } };
+    return { home() { if (mode === 'screen') exitScreen(true); else if (!home && !pinned) { walkTo(spots()[0]); home = true; } }, stop() { sfx.pause(); } };
   })();
 
   /* ---------- 声音档案（中文语音 + 三语台词） ---------- */

@@ -206,6 +206,7 @@ window.I18N = {
   'm.blocked': ['当前页面所在的托管环境禁止加载外部音频，无法试听。请打开本地版或自建站点版。', 'このホスティング環境では外部音声を読み込めないため、試聴できません。ローカル版か自前ホスティング版でご覧ください。', 'This host blocks external audio, so previews can’t play here. Open the local or self-hosted version to listen.'],
   'm.vocal': ['演唱', '歌唱', 'Vocal'],
   'm.inst': ['伴奏', 'インスト', 'Instrumental'],
+  'ghost.voice': ['幽灵说话（拖动她、点醒她时）· 双击幽灵可回到右下角', 'ゴーストのボイス（ドラッグ・起こした時）・ダブルクリックで右下に戻る', 'Ghost voice (when you drag or wake her) · double-click her to send her home'],
   'ghost.hint': ['点我听歌', 'タップで再生', 'Tap for music'],
 
   /* ---------- 视频源 ---------- */
